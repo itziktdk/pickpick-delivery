@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PickPick - שליחויות בין חברים</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: -apple-system, 'Segoe UI', sans-serif; }
+  .phone { width: 375px; height: 780px; background: #1a202c; border-radius: 40px; overflow: hidden; position: relative; border: 3px solid #2d3748; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .status-bar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; color: #a0aec0; font-size: 12px; }
+  .screen { position: absolute; top: 44px; left: 0; right: 0; bottom: 0; padding: 20px; opacity: 0; transform: translateX(-30px); transition: all .4s ease; pointer-events: none; display: flex; flex-direction: column; }
+  .screen.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+  h1 { color: #fff; font-size: 22px; margin-bottom: 6px; }
+  h2 { color: #fff; font-size: 18px; }
+  .sub { color: #718096; font-size: 14px; margin-bottom: 20px; }
+  .card { background: #2d3748; border-radius: 16px; padding: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .card-info { flex: 1; }
+  .card-info .name { color: #fff; font-size: 15px; font-weight: 600; }
+  .card-info .detail { color: #a0aec0; font-size: 13px; margin-top: 2px; }
+  .card .price { color: #68d391; font-weight: 700; font-size: 16px; }
+  .btn { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 17px; font-weight: 700; cursor: pointer; transition: transform .15s, box-shadow .15s; font-family: inherit; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: #FF6B6B; color: #fff; box-shadow: 0 4px 20px rgba(255,107,107,.35); margin-top: auto; }
+  .btn-outline { background: transparent; border: 2px solid #4a5568; color: #a0aec0; margin-top: 8px; }
+  .btn-green { background: #68d391; color: #1a202c; box-shadow: 0 4px 20px rgba(104,211,145,.3); margin-top: auto; }
+  /* Screen 2 - bottom sheet */
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  .bottom-sheet { position: absolute; bottom: 0; left: 0; right: 0; background: #2d3748; border-radius: 24px 24px 0 0; padding: 28px 20px 32px; text-align: center; }
+  .bottom-sheet .emoji-big { font-size: 48px; margin-bottom: 12px; }
+  .bottom-sheet p { color: #e2e8f0; font-size: 16px; line-height: 1.6; margin-bottom: 16px; }
+  .timer { display: inline-block; background: #4a5568; color: #FF6B6B; font-size: 28px; font-weight: 700; padding: 8px 24px; border-radius: 12px; margin-bottom: 20px; font-variant-numeric: tabular-nums; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+  .btn-accept { background: #68d391; color: #1a202c; font-weight: 700; }
+  .btn-decline { background: #4a5568; color: #a0aec0; }
+  /* Screen 3 */
+  .info-block { background: #2d3748; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .info-row { display: flex; justify-content: space-between; padding: 6px 0; color: #e2e8f0; font-size: 14px; }
+  .info-row .label { color: #718096; }
+  .earnings-badge { background: linear-gradient(135deg, #68d391, #38a169); color: #1a202c; text-align: center; padding: 14px; border-radius: 14px; font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+  /* Screen 4 */
+  .track-visual { text-align: center; padding: 30px 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .track-visual .emoji-big { font-size: 64px; margin-bottom: 20px; animation: bounce 1.5s infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .progress-wrap { width: 100%; background: #2d3748; border-radius: 10px; height: 10px; margin: 20px 0; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #FF6B6B, #feb2b2); border-radius: 10px; animation: load 4s ease forwards; }
+  @keyframes load { from { width: 30%; } to { width: 85%; } }
+  .eta { color: #a0aec0; font-size: 14px; margin-top: 8px; }
+  /* Screen 5 */
+  .celebration { text-align: center; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .celebration .emoji-big { font-size: 72px; margin-bottom: 16px; animation: pop .5s ease; }
+  @keyframes pop { 0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  .celebration .amount { font-size: 40px; font-weight: 800; color: #68d391; margin: 10px 0; }
+  .stars { font-size: 32px; margin: 16px 0; }
+  .stars span { cursor: pointer; transition: transform .15s; display: inline-block; filter: grayscale(1); }
+  .stars span.lit { filter: grayscale(0); }
+  .stars span:hover { transform: scale(1.25); }
+  .icon-row { display: flex; gap: 6px; margin-bottom: 4px; }
+  .icon-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a5568; }
+  .icon-dot.active { background: #FF6B6B; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar"><span>21:28</span><div class="icon-row"><div class="icon-dot active"></div><div class="icon-dot active"></div><div class="icon-dot active"></div><div class="icon-dot"></div></div><span>85%🔋</span></div>
+
+  <!-- Screen 1 -->
+  <div class="screen active" id="s1">
+    <h1>📦 יש חברים עם חבילות כאן!</h1>
+    <p class="sub">נקודת איסוף: סניף דואר הרצליה</p>
+    <div class="card">
+      <div class="avatar" style="background:#FF6B6B33">📦</div>
+      <div class="card-info"><div class="name">נועה לוי</div><div class="detail">חבילה קטנה · רח׳ סוקולוב 12</div></div>
+      <div class="price">+7₪</div>
+    </div>
+    <div class="card">
+      <div class="avatar" style="background:#68d39133">📦</div>
+      <div class="card-info"><div class="name">דניאל כהן</div><div class="detail">חבילה בינונית · רח׳ בן גוריון 45</div></div>
+      <div class="price">+10₪</div>
+    </div>
+    <button class="btn btn-primary" onclick="go(2)">אני מוכן להביא! 💰</button>
+  </div>
+
+  <!-- Screen 2 -->
+  <div class="screen" id="s2">
+    <div class="overlay"></div>
+    <div class="bottom-sheet">
+      <div class="emoji-big">🔔</div>
+      <p><strong>דניאל</strong> ליד הסניף שלך!<br>רוצה שיביא לך את החבילה? <strong>10₪</strong></p>
+      <div class="timer" id="timer">00:30</div>
+      <div class="btn-row">
+        <button class="btn btn-accept" onclick="go(3)">קבל ✅</button>
+        <button class="btn btn-decline" onclick="go(1)">דחה ✖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3 -->
+  <div class="screen" id="s3">
+    <h1>✅ האיסוף אושר!</h1>
+    <p class="sub">החבילה מחכה לך</p>
+    <div class="info-block">
+      <div class="info-row"><span class="label">חבר</span><span>נועה לוי</span></div>
+      <div class="info-row"><span class="label">כתובת</span><span>רח׳ סוקולוב 12, הרצליה</span></div>
+      <div class="info-row"><span class="label">חבילה</span><span>קטנה · שביר</span></div>
+    </div>
+    <div class="earnings-badge">תרוויח 7₪ 🤑</div>
+    <button class="btn btn-green" onclick="go(4)">אספתי את החבילה ✅</button>
+  </div>
+
+  <!-- Screen 4 -->
+  <div class="screen" id="s4">
+    <h2>🚶 בדרך אליך...</h2>
+    <div class="track-visual">
+      <div class="emoji-big">🛵</div>
+      <h2 style="color:#fff">החבילה בדרך לנועה</h2>
+      <div class="progress-wrap"><div class="progress-bar"></div></div>
+      <p class="eta">זמן הגעה משוער: <strong style="color:#FF6B6B">8 דקות</strong></p>
+    </div>
+    <button class="btn btn-primary" onclick="go(5)">הגעתי! 📍</button>
+  </div>
+
+  <!-- Screen 5 -->
+  <div class="screen" id="s5">
+    <div class="celebration">
+      <div class="emoji-big">🎉</div>
+      <h1>החבילה נמסרה!</h1>
+      <div class="amount">+7₪</div>
+      <p class="sub">דרג את החוויה</p>
+      <div class="stars" id="stars">
+        <span onclick="rate(1)">⭐</span><span onclick="rate(2)">⭐</span><span onclick="rate(3)">⭐</span><span onclick="rate(4)">⭐</span><span onclick="rate(5)">⭐</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="go(1)">חזרה לדשבורד 🏠</button>
+  </div>
+</div>
+
+<script>
+  let timerInterval;
+  function go(n) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('s' + n).classList.add('active');
+    if (n === 2) startTimer();
+    else clearInterval(timerInterval);
+  }
+  function startTimer() {
+    let sec = 30;
+    const el = document.getElementById('timer');
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      sec--;
+      el.textContent = '00:' + String(sec).padStart(2, '0');
+      if (sec <= 0) { clearInterval(timerInterval); go(1); }
+    }, 1000);
+  }
+  function rate(n) {
+    document.querySelectorAll('#stars span').forEach((s, i) => s.classList.toggle('lit', i < n));
+  }
+</script>
+</body>
+</html>
